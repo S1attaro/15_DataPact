@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import ai_views, analytics_views, auth_views, handbook_views, views
+from . import ai_views, analytics_views, auth_views, handbook_views, upload_views, views
 
 app_name = "data_quality"
 
@@ -34,6 +34,10 @@ urlpatterns = [
 
     # --- Section 5: forms and user input (Hriday) ---
     path("datasets/manage/", views.DatasetManageView.as_view(), name="dataset-manage"),
+
+    # --- Upload a file and edit contract rules (Hriday) ---
+    path("upload/", upload_views.upload, name="upload"),
+    path("datasets/<int:pk>/rules/", upload_views.rules_edit, name="rules-edit"),
 
     # --- Section 4: quality analytics (Tejas) ---
     path("quality/", views.quality_history, name="quality-history"),

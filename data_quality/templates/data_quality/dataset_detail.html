@@ -20,10 +20,8 @@ The contract-version table has its own {% empty %} branch, because a dataset
 can legitimately exist before anyone has written expectations for it, and
 that is a different situation from "no datasets exist at all".
 
-Planned actions (UX Stage 1): "Upload new file" is wireframe screen 4 and
-"View / edit rules" is the contract editor, wireframe screen 3, both planned
-for a later assignment. They render through _unavailable_action.html, which
-says in plain words beside each one that it is not available yet.
+Actions: "Upload new file" (wireframe screen 4) and "View / edit rules" (the
+contract editor, wireframe screen 3); see upload_views.py.
 =============================================================================
 {% endcomment %}
 
@@ -51,7 +49,7 @@ says in plain words beside each one that it is not available yet.
 {% endblock %}
 
 {% block page_actions %}
-    {% include "data_quality/includes/_unavailable_action.html" with label="Upload new file" reason="Uploading files is not available yet." only %}
+    <a class="btn btn--primary" href="{% url 'data_quality:upload' %}?dataset={{ dataset.pk }}">Upload new file</a>
 {% endblock %}
 
 {% block content %}
@@ -132,7 +130,7 @@ says in plain words beside each one that it is not available yet.
                 {% if contracts %}
                     <p class="versions-link"><a href="{% url 'data_quality:contract-search' %}?q={{ dataset.name|urlencode }}">Open in Contracts</a><span class="versions-link__note">Searches dataset names containing &ldquo;{{ dataset.name }}&rdquo;, so similar names can appear too.</span></p>
                 {% endif %}
-                {% include "data_quality/includes/_unavailable_action.html" with label="View / edit rules" reason="Editing contract rules is not available yet." only %}
+                <a class="btn" href="{% url 'data_quality:rules-edit' dataset.pk %}">View / edit rules</a>
             </div>
         </div>
         <table class="datatable dtable dtable--versions"{% if contracts %} role="table"{% endif %}>
@@ -160,7 +158,8 @@ says in plain words beside each one that it is not available yet.
                 {% empty %}
                     <tr class="is-emptyrow">
                         <td colspan="4">
-                            {% include "data_quality/includes/_empty_state.html" with headline="No contract versions yet for this dataset." message="Write a contract to record what every incoming file is expected to contain." action_label="+ New contract version" action_reason="Creating contract versions is not available yet." only %}
+                            {% url 'data_quality:rules-edit' dataset.pk as rules_url %}
+                            {% include "data_quality/includes/_empty_state.html" with headline="No contract versions yet for this dataset." message="Write a contract to record what every incoming file is expected to contain." action_label="+ New contract version" action_url=rules_url only %}
                         </td>
                     </tr>
                 {% endfor %}

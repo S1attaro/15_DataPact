@@ -1,0 +1,68 @@
+{% extends "data_quality/base.html" %}
+{% load static %}
+{% comment %}
+Edit a dataset's contract rules - Hriday Agarwal (upload_views.rules_edit).
+Works without JavaScript: one blank rule is always offered, and every
+parameter field is shown. rules_editor.js adds rows and hides what a check
+does not use.
+{% endcomment %}
+
+{% block title %}Edit rules - {{ dataset.name }} - DataPact{% endblock %}
+{% block extra_head %}<script src="{% static 'data_quality/js/rules_editor.js' %}" defer></script>{% endblock %}
+
+{% block breadcrumbs %}
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <ol>
+            <li><a href="{% url 'data_quality:dataset-list' %}">Datasets</a></li>
+            <li><a href="{{ dataset.get_absolute_url }}">{{ dataset.name }}</a></li>
+            <li aria-current="page">Edit rules</li>
+        </ol>
+    </nav>
+{% endblock %}
+
+{% block page_title %}Edit rules{% endblock %}
+{% block page_subtitle %}
+    <p class="page__subtitle">
+        {% if is_draft %}You are editing draft v{{ number }}.
+        {% elif source %}These are the rules of v{{ source.version_number }}. Saving creates v{{ number }}; v{{ source.version_number }} stays as it is, so past results keep their meaning.
+        {% else %}{{ dataset.name }} has no contract yet. Saving creates v1.{% endif %}
+        {% if active %}v{{ active.version_number }} is the version in force.{% endif %}
+    </p>
+{% endblock %}
+
+{% block content %}
+    <form method="post" action="{% url 'data_quality:rules-edit' dataset.pk %}" data-rules-editor data-max="{{ max_rules }}" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="token" value="{{ token }}">
+        {{ formset.management_form }}
+        {% if has_errors %}
+            <div class="form-errors" role="alert">
+                <p class="form-errors__title">The rules were not saved. Fix the problems shown below and save again.</p>
+                {{ formset.non_form_errors }}
+            </div>
+        {% endif %}
+        <section class="panel" aria-labelledby="rules-title">
+            <div class="panel__head"><h2 class="panel__title" id="rules-title">Rules</h2></div>
+            <div class="panel__body">
+                <div data-rules>
+                    {% for form in formset %}{% include "data_quality/includes/_rule_form.html" with form=form only %}{% endfor %}
+                </div>
+                <template data-blank-rule>{% include "data_quality/includes/_rule_form.html" with form=formset.empty_form only %}</template>
+                <button type="button" class="btn" data-add-rule hidden>Add another rule</button>
+            </div>
+        </section>
+        <section class="panel" aria-labelledby="save-title">
+            <div class="panel__head"><h2 class="panel__title" id="save-title">Save v{{ number }}</h2></div>
+            <div class="panel__body">
+                <label for="{{ note.change_note.id_for_label }}">{{ note.change_note.label }}</label>
+                {{ note.change_note }}
+                {{ note.change_note.errors }}
+                <p class="form-note upload__note">Put in force: new uploads are checked against v{{ number }}{% if active %}, and v{{ active.version_number }} is retired{% endif %}. Draft: kept for later, checks nothing.</p>
+                <div class="rule-actions">
+                    <button type="submit" name="action" value="activate" class="btn btn--primary">Save and put in force</button>
+                    <button type="submit" name="action" value="draft" class="btn">Save as draft</button>
+                </div>
+            </div>
+        </section>
+    </form>
+{% endblock %}

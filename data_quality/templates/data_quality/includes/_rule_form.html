@@ -1,0 +1,16 @@
+{% comment %}One rule in the editor (rules_edit.html). data-for names the check a parameter belongs to; rules_editor.js shows only those that apply.{% endcomment %}
+<fieldset class="rule-row" data-rule>
+    <legend>Rule</legend>
+    <div class="rule-row__fields">
+        {% for field in form.visible_fields %}
+            {% if field.name != "DELETE" %}
+                <div class="rule-row__field"{% if field.name == "data_type" %} data-for="TYPE_MATCH"{% elif field.name == "minimum" or field.name == "maximum" %} data-for="RANGE"{% elif field.name == "values" %} data-for="ALLOWED_VALUES"{% elif field.name == "pattern" %} data-for="REGEX"{% endif %}>
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {{ field.errors }}
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+    <label class="rule-row__remove">{{ form.DELETE }} {{ form.DELETE.label }}</label>
+</fieldset>

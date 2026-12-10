@@ -84,16 +84,10 @@ class NavigationSemanticsTests(SignedInClientMixin, TestCase):
         html = self.client.get(reverse("data_quality:dataset-detail", args=[dataset.pk])).content.decode()
         self.assertNotIn("aria-current", topbar(html))
 
-    def test_upload_says_in_visible_text_that_it_is_not_available(self):
+    def test_upload_is_a_link(self):
         nav = self.nav("data_quality:home")
-        item = re.search(r'<span class="mainnav__planned">.*?</span>\s*</span>', nav, re.S)
-        self.assertIsNotNone(item, "no planned Upload item")
-        self.assertEqual(text_of(item.group(0)), "Upload Not available yet")
-        # The short visible tag; " available" is for screen readers.
-        self.assertIn('<span class="mainnav__tag">Not<span class="visually-hidden"> available</span> yet</span>', nav)
-        self.assertNotIn("title=", nav)
-        self.assertNotIn("wireframe", nav.lower())
-        self.assertNotRegex(nav, r"<a [^>]*>\s*Upload")
+        self.assertIn(f'<a href="{reverse("data_quality:upload")}">Upload</a>', nav)
+        self.assertNotIn("mainnav__planned", nav)
 
 
 class MenuToggleTests(SignedInClientMixin, TestCase):

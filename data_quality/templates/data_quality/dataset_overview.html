@@ -158,7 +158,7 @@ state is shown (EmptyStateActionTests expects exactly one).
                         <a href="{% url 'data_quality:quality-history' %}">Outcomes over all runs</a>
                     </p>
                 {% else %}
-                    <p class="ws-empty"><span class="mark" aria-hidden="true"></span>No validation runs recorded yet. Uploading files to check is planned, not available.</p>
+                    <p class="ws-empty"><span class="mark" aria-hidden="true"></span>No validation runs recorded yet. <a href="{% url 'data_quality:upload' %}">Upload a file</a> to check it.</p>
                 {% endif %}
             </section>
         </div>

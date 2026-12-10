@@ -2541,3 +2541,14 @@ button[aria-disabled="true"] { cursor: progress; }
     #violations tr.is-selected { background: var(--key-wash); }
     #violations tr.is-selected > td:first-child { border-left: 3px solid var(--accent); }
 }
+
+/* Uploading a file and editing rules (Hriday). */
+input[type="file"] { max-width: 100%; font: inherit; }
+.upload__note { margin: 1rem 0 0; }
+form[data-rules-editor] { justify-items: stretch; }
+form[data-rules-editor] .rule-row input[type="checkbox"] { width: auto; }
+.rule-row { min-width: 0; margin: 0 0 1rem; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-sheet); }
+.rule-row legend { padding: 0 0.4rem; font-size: var(--text-label); font-weight: 600; color: var(--ink-soft); }
+.rule-row__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0 1rem; align-items: start; }
+.rule-row__remove { font-weight: 400; color: var(--ink-soft); }
+.rule-actions { display: flex; flex-wrap: wrap; gap: 0 0.75rem; }

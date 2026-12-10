@@ -73,9 +73,12 @@ class LandingHonestyTests(TestCase):
 
     def test_unbuilt_features_are_listed_as_planned(self):
         planned = self.html.split('id="mat-planned"', 1)[1].split("</section>", 1)[0]
-        for feature in ("Uploading a delivered file", "automatically", "Editing contract rules"):
-            with self.subTest(feature=feature):
-                self.assertIn(feature, planned)
+        self.assertIn("Recording a decision on a violation", planned)
+
+    def test_upload_and_rule_editing_are_listed_as_live(self):
+        live = self.html.split('id="mat-live"', 1)[1].split("</section>", 1)[0]
+        self.assertIn("Uploading a CSV file", live)
+        self.assertIn("Editing contract rules", live)
 
     def test_local_only_models_are_not_listed_as_live(self):
         live = self.html.split('id="mat-live"', 1)[1].split("</section>", 1)[0]

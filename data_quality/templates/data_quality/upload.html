@@ -1,0 +1,36 @@
+{% extends "data_quality/base.html" %}
+{% comment %}
+Upload a file - Hriday Agarwal (upload_views.upload).
+Context: form; chosen, the dataset named in ?dataset=, with its contract in
+force and the columns that contract checks.
+{% endcomment %}
+
+{% block title %}Upload a file - DataPact{% endblock %}
+{% block page_title %}Upload a file{% endblock %}
+{% block page_subtitle %}
+    <p class="page__subtitle">Check a CSV file against its dataset's contract. The result is recorded as a validation run.</p>
+{% endblock %}
+
+{% block content %}
+    <section class="panel" aria-labelledby="upload-title">
+        <div class="panel__head"><h2 class="panel__title" id="upload-title">Choose a file</h2></div>
+        <div class="panel__body">
+            {% if chosen and not contract %}
+                <p class="form-errors">{{ chosen.name }} has no contract in force, so there is nothing to check a file against. <a href="{% url 'data_quality:rules-edit' chosen.pk %}">Write its rules first</a>.</p>
+            {% elif contract %}
+                <p class="form-note">{{ chosen.name }} is checked against contract v{{ contract.version_number }}. The file must have {{ columns|length|pluralize:"this column,these columns" }}: {% for column in columns %}<code>{{ column }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}. Other columns are ignored.</p>
+            {% endif %}
+            <form method="post" action="{% url 'data_quality:upload' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                {% for field in form %}
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    <span class="helptext" id="{{ field.id_for_label }}_helptext">{{ field.help_text }}</span>
+                    {{ field.errors }}
+                {% endfor %}
+                <p class="form-note upload__note">DataPact does not keep the file. For each rule that fails it saves a count and up to five example values.</p>
+                <button type="submit" class="btn btn--primary">Upload and check</button>
+            </form>
+        </div>
+    </section>
+{% endblock %}

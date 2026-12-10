@@ -153,13 +153,7 @@ it in production. See docs/notes/notes.txt section 30.
                         <a href="{% url 'data_quality:dataset-list' %}"{% if here == 'dataset-list' %} class="is-active" aria-current="page"{% endif %}>Datasets</a>
                         <a href="{% url 'data_quality:contract-search' %}"{% if here == 'contract-search' %} class="is-active" aria-current="page"{% endif %}>Contracts</a>
                         <a href="{% url 'data_quality:dataset-manage' %}"{% if here == 'dataset-manage' %} class="is-active" aria-current="page"{% endif %}>Manage</a>
-                        {% comment %}
-                            Uploading is not built yet. Not a link, because there is
-                            nowhere to go; the small tag says so in visible text,
-                            where a hover tooltip reached neither keyboard nor touch
-                            users (the same rule as _unavailable_action.html).
-                        {% endcomment %}
-                        <span class="mainnav__planned">Upload <span class="mainnav__tag">Not<span class="visually-hidden"> available</span> yet</span></span>
+                        <a href="{% url 'data_quality:upload' %}"{% if here == 'upload' %} class="is-active" aria-current="page"{% endif %}>Upload</a>
                     </div>
                     <div class="mainnav__group" role="group" aria-labelledby="nav-group-quality">
                         <p class="mainnav__heading" id="nav-group-quality" aria-hidden="true">Quality</p>
@@ -188,7 +182,7 @@ it in production. See docs/notes/notes.txt section 30.
                             on but the handbook search is not configured. Nothing
                             is shown where the handbook works. The tag sits inside
                             the link, so its full meaning is part of the link's
-                            name for a screen reader, like the Upload label's.
+                            name for a screen reader.
                         {% endcomment %}
                         {% handbook_status as handbook_unavailable %}
                         <a href="{% url 'data_quality:handbook-ask' %}"{% if here == 'handbook-ask' %} class="is-active" aria-current="page"{% endif %}>Handbook{% if handbook_unavailable %} <span class="mainnav__tag">{% if handbook_unavailable == "off" %}Local only{% else %}Not set up{% endif %}<span class="visually-hidden">, not available on this server</span></span>{% endif %}</a>

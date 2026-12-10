@@ -362,7 +362,7 @@ class ContractVersionsTests(DetailData):
         self.assertIn("+ New contract version", contracts_action)
         self.assertNotIn("btn", runs_action)
         self.assertIn("View / edit rules", versions)
-        self.assertIn("Editing contract rules is not available yet.", versions)
+        self.assertIn(reverse("data_quality:rules-edit", args=[self.empty.pk]), versions)
 
 
 # --- Protected and unchanged -------------------------------------------------------------------------
@@ -396,10 +396,10 @@ class ProtectedTests(DetailData):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response["Location"].startswith(str(settings.LOGIN_URL)) or "/accounts/login/" in response["Location"])
 
-    def test_unavailable_actions_are_unchanged(self):
+    def test_upload_and_rule_editing_are_offered(self):
         html = self.html(self.enrollment)
-        self.assertEqual(html.count("btn--disabled"), 2)
-        self.assertIn("Uploading files is not available yet.", html)
+        self.assertNotIn("btn--disabled", html)
+        self.assertIn(">Upload new file</a>", html)
 
 
 class QueryCountTests(DetailData):

@@ -37,6 +37,7 @@ NAV = (
     ("data_quality:dataset-list", "Datasets", "Data"),
     ("data_quality:contract-search", "Contracts", "Data"),
     ("data_quality:dataset-manage", "Manage", "Data"),
+    ("data_quality:upload", "Upload", "Data"),
     ("data_quality:quality-history", "Quality History", "Quality"),
     ("data_quality:charts", "Charts", "Quality"),
     ("data_quality:reports", "Reports", "Quality"),
@@ -61,8 +62,6 @@ def groups(nav_html):
         label = re.search(r'<p class="mainnav__heading" id="[^"]+"[^>]*>([^<]+)</p>', block).group(1)
         # A link's own text, before any status tag inside it (Stage 3B.1).
         items = [t.strip() for t in re.findall(r'<a href="[^"]+"(?: class="is-active" aria-current="page")?>([^<]+)', block)]
-        if 'class="mainnav__planned"' in block:
-            items.append("Upload")
         found[label] = items
     return found
 
@@ -104,7 +103,6 @@ class NavigationContentTests(SignedInClientMixin, TestCase):
         for _, label, group in NAV:
             if group:
                 expected.setdefault(group, []).append(label)
-        expected["Data"].append("Upload")
         self.assertEqual(groups(self.nav), expected)
 
     def test_each_group_is_a_labelled_group_whose_label_exists(self):
@@ -117,10 +115,9 @@ class NavigationContentTests(SignedInClientMixin, TestCase):
         # The page's own h1 stays the first heading a screen reader lists.
         self.assertNotRegex(self.nav, r"<h[1-6]")
 
-    def test_upload_stays_a_planned_item_in_the_data_group(self):
+    def test_upload_is_a_link_in_the_data_group(self):
         data = re.search(r'aria-labelledby="nav-group-data">.*?</div>', self.nav, flags=re.S).group(0)
-        self.assertIn('<span class="mainnav__planned">Upload', data)
-        self.assertNotRegex(data, r"<a [^>]*>\s*Upload")
+        self.assertRegex(data, r"<a [^>]*>Upload</a>")
 
 
 class ActivePageTests(SignedInClientMixin, TestCase):
@@ -220,12 +217,10 @@ class HandbookLabelTests(SignedInClientMixin, TestCase):
                 link = handbook_link(nav(response.content.decode()))
                 self.assertEqual("mainnav__tag" in link, page_status is not None)
 
-    def test_the_link_and_the_upload_label_are_unchanged(self):
+    def test_the_link_is_unchanged(self):
         with mock.patch(STATUS, return_value="off"):
             html = nav(self.client.get(reverse("data_quality:reports")).content.decode())
         self.assertIn('href="/handbook/"', html)
-        self.assertIn('<span class="mainnav__planned">Upload <span class="mainnav__tag">Not'
-                      '<span class="visually-hidden"> available</span> yet</span></span>', html)
 
 
 class GroupLabelAnnouncementTests(SignedInClientMixin, TestCase):
