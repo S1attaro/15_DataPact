@@ -8,6 +8,7 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from .models import Contract, Dataset, ValidationRule, ValidationRun, Violation
+from .rule_text import apply_text
 from .upload_views import safe_file_name
 from .validation import MAX_FILE_BYTES, check_file, check_pattern
 
@@ -250,3 +251,136 @@ class RulesTests(Pages):
         self.save([self.QTY])
         self.assertEqual(new.contracts.get().version_number, 1)
         self.assertContains(self.send("qty\n5\n", dataset=new), "contract v1 and passed")
+
+    def type_changes(self, text, rows=None, **extra):
+        page = self.client.get(self.rules_url)
+        rows = [{"column_name": "qty", "rule_type": "RANGE", "minimum": "0", "maximum": "10"}] if rows is None else rows
+        data = {"token": page.context["token"], "action": "type", "typed": text, "change_note": "",
+                "rules-TOTAL_FORMS": len(rows), "rules-INITIAL_FORMS": len(rows), **extra}
+        for i, row in enumerate(rows):
+            data.update({f"rules-{i}-{key}": value for key, value in row.items()})
+        return self.client.post(self.rules_url, data)
+
+    def test_typed_changes_fill_in_the_form_and_save_nothing(self):
+        page = self.type_changes("qty must be at most 99\nid is required\nmake it nicer")
+        self.assertEqual(self.dataset.contracts.count(), 1)
+        self.assertEqual(page.context["formset"].forms[0]["maximum"].value(), "99")
+        self.assertEqual(page.context["formset"].forms[1]["column_name"].value(), "id")
+        self.assertContains(page, "nothing is saved yet")
+        self.assertContains(page, "Not understood, so not changed")
+        self.assertEqual(page.context["typed"]["text"], "make it nicer")
+        self.assertIn("maximum set to 99", page.context["note"].initial["change_note"])
+
+    def test_typed_changes_keep_edits_already_made_in_the_form(self):
+        page = self.type_changes("id is required", [{**self.QTY, "maximum": "77"}])
+        self.assertEqual(page.context["formset"].forms[0]["maximum"].value(), "77")
+
+    def test_the_page_after_typing_can_be_saved_as_it_stands(self):
+        # As a browser would: every field the page shows, the blank extra row included.
+        self.save([self.QTY, {"column_name": "id", "rule_type": "UNIQUE"}, {"column_name": "x", "rule_type": "NOT_NULL"}])
+        page = self.client.get(self.rules_url)
+        rows = [{name: form[name].value() or "" for name in ("column_name", "rule_type", "minimum", "maximum")}
+                for form in page.context["formset"].initial_forms]
+        page = self.type_changes("stop checking id", rows)
+        formset = page.context["formset"]
+        data = {"token": page.context["token"], "action": "activate", "change_note": "why",
+                "rules-TOTAL_FORMS": formset.total_form_count(), "rules-INITIAL_FORMS": formset.initial_form_count()}
+        for form in formset:
+            for field in form:
+                if field.name != "DELETE":
+                    data[field.html_name] = field.value() or ""
+        self.assertContains(self.client.post(self.rules_url, data, follow=True), "now in force")
+        rules = Contract.objects.get(dataset=self.dataset, status="ACTIVE").rules
+        self.assertEqual(sorted(rules.values_list("column_name", flat=True)), ["qty", "x"])
+
+    def test_typed_text_is_escaped_and_empty_text_is_explained(self):
+        self.assertNotContains(self.type_changes("<script>bad</script>"), "<script>bad")
+        self.assertContains(self.type_changes("  "), "Type a change first")
+
+
+class TypedChangeTests(SimpleTestCase):
+    def start(self):
+        blank = dict.fromkeys(("data_type", "minimum", "maximum", "values", "pattern"), "")
+        return [
+            {**blank, "column_name": "credit_hours", "rule_type": "RANGE", "minimum": 0, "maximum": 24},
+            {**blank, "column_name": "status", "rule_type": "ALLOWED_VALUES", "values": "ACTIVE\nINACTIVE"},
+            {**blank, "column_name": "status", "rule_type": "NOT_NULL"},
+            {**blank, "column_name": "student_id", "rule_type": "UNIQUE"},
+        ]
+
+    def test_what_people_type(self):
+        cases = [
+            (("credit_hours", "RANGE", "maximum", "30"), [
+                "credit_hours must be at most 30", "set the maximum of credit_hours to 30",
+                "raise the credit_hours maximum to 30", "Raise the credit hours max from 24 to 30.",
+                "credit_hours max 30", "CREDIT_HOURS should be no more than 30", "- please set credit_hours maximum to 30",
+                "credit_hours must be between 0 and 30", "change credit_hours to 0-30", "change the range of credit_hours to 0 to 30"]),
+            (("credit_hours", "RANGE", "minimum", "-1.5"), ["credit_hours must be at least -1.5", "credit_hours minimum is -1.5"]),
+            (("credit_hours", "RANGE", "maximum", "10000"), ["credit_hours must be up to 10,000"]),
+            (("status", "ALLOWED_VALUES", "values", "ACTIVE\nINACTIVE\nAUDIT"), [
+                "add AUDIT to status", "allow AUDIT in status", "status can also be AUDIT", "Add AUDIT to the allowed values for status"]),
+            (("status", "ALLOWED_VALUES", "values", "ACTIVE\nINACTIVE\nA and B\nC"), ['add "A and B", "C" to status']),
+            (("status", "ALLOWED_VALUES", "values", "ACTIVE"), ["remove INACTIVE from status", "status can only be ACTIVE"]),
+            (("status", "ALLOWED_VALUES", "values", "X\nY\nZ"), [
+                "status must be one of X, Y, and Z", "set the allowed values for status to X, Y or Z", "only allow X, Y, Z in status"]),
+            (("email", "NOT_NULL", "column_name", "email"), [
+                "email is required", "email must not be blank", "email cannot be empty", "make email required",
+                "require email", "email must have a value"]),
+            (("email", "UNIQUE", "column_name", "email"), ["email must be unique", "no duplicates in email"]),
+            (("day", "TYPE_MATCH", "data_type", "date"), ["day must be a date", "make day a date"]),
+            (("n", "TYPE_MATCH", "data_type", "integer"), ["n must be a whole number", "n should be an integer"]),
+            (("n", "TYPE_MATCH", "data_type", "decimal"), ["n must be numeric"]),
+            (("term", "REGEX", "pattern", "[0-9]{4}; x."), ["term must match the pattern [0-9]{4}; x."]),
+        ]
+        for (column, kind, field, expected), sentences in cases:
+            for sentence in sentences:
+                with self.subTest(sentence):
+                    rows, done, missed = apply_text(sentence, self.start())
+                    self.assertEqual(missed, [])
+                    self.assertEqual(len(done), 1)
+                    found = [r for r in rows if (r["column_name"], r["rule_type"]) == (column, kind)]
+                    self.assertEqual([r[field] for r in found], [expected])
+
+    def test_removing(self):
+        cases = {
+            "remove the range rule from credit_hours": "credit_hours RANGE", "delete credit_hours range": "credit_hours RANGE",
+            "status can be blank": "status NOT_NULL", "make status optional": "status NOT_NULL",
+            "student_id can have duplicates": "student_id UNIQUE", "stop checking student_id": "student_id UNIQUE",
+            "remove all rules from student_id": "student_id UNIQUE", "remove the allowed values rule from status": "status ALLOWED_VALUES",
+        }
+        for sentence, gone in cases.items():
+            with self.subTest(sentence):
+                rows, _, missed = apply_text(sentence, self.start())
+                self.assertEqual(missed, [])
+                left = [f"{r['column_name']} {r['rule_type']}" for r in rows]
+                self.assertEqual(sorted(left + [gone]), sorted(f"{r['column_name']} {r['rule_type']}" for r in self.start()))
+        rows, _, _ = apply_text("remove the maximum from credit_hours", self.start())
+        self.assertEqual((rows[0]["minimum"], rows[0]["maximum"]), (0, ""))
+
+    def test_anything_unclear_changes_nothing(self):
+        for sentence in (
+            "credit_hours must be at most 30 unless the student is part time", "status must not be AUDIT",
+            "credit_hours must be less than 30", "raise credit_hours maximum by 5", "make it better",
+            "remove PENDING from status", "add AUDIT to student_id", "add a unique rule to status",
+            "credit_hour must be at most 30", "everything is required", "remove the range rule from status",
+            "if status is ACTIVE then email is required", "credit_hours must be between 0 and 30 and required",
+            "status must not be one of X, Y", "credit_hours must not be between 0 and 5", "status is never required",
+            "do not add AUDIT to status", "email is not unique", "never allow X in status",
+            "status must be one of X, Y unless the term is over", "add X to status if needed",
+        ):
+            with self.subTest(sentence):
+                rows, done, missed = apply_text(sentence, self.start())
+                self.assertEqual((rows, done, len(missed)), (self.start(), [], 1))
+
+    def test_a_near_miss_asks_instead_of_adding_a_column(self):
+        self.assertIn("Did you mean credit_hours?", apply_text("credit_hour max 30", self.start())[2][0][1])
+
+    def test_several_changes_at_once(self):
+        _, done, missed = apply_text("credit_hours max is 30. add AUDIT to status; email is required\n\n* day must be a date", self.start())
+        self.assertEqual((len(done), missed), (4, []))
+
+    def test_a_long_sentence_is_read_quickly(self):
+        started = time.monotonic()
+        for text in ("a " * 1000, "set the " * 250, "add " + "a, " * 600 + "to", "x must be " * 200, "remove a from " * 140):
+            apply_text(text, self.start())
+        self.assertLess(time.monotonic() - started, 3)

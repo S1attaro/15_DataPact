@@ -41,6 +41,45 @@ does not use.
                 {{ formset.non_form_errors }}
             </div>
         {% endif %}
+        {% comment %}
+            Typing changes (rule_text.py). The button fills in the form below and
+            saves nothing. It is the form's first button, so pressing Enter in a
+            field does this rather than putting a version in force.
+        {% endcomment %}
+        <section class="panel" aria-labelledby="typed-title">
+            <div class="panel__head"><h2 class="panel__title" id="typed-title">Type your changes</h2></div>
+            <div class="panel__body">
+                {% if typed %}
+                    <div class="typed" role="status">
+                        {% if typed.done %}
+                            <p class="typed__title">Filled in below. Check it, then save; nothing is saved yet.</p>
+                            <ul>{% for change in typed.done %}<li>{{ change }}</li>{% endfor %}</ul>
+                        {% endif %}
+                        {% if typed.missed %}
+                            <p class="typed__title typed__title--missed">Not understood, so not changed:</p>
+                            <ul>{% for sentence, why in typed.missed %}<li>&ldquo;{{ sentence }}&rdquo; {{ why }}</li>{% endfor %}</ul>
+                        {% elif not typed.done %}
+                            <p class="typed__title typed__title--missed">Type a change first.</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                <label for="typed">Describe what to change, one change per line</label>
+                <textarea id="typed" name="typed" rows="4" maxlength="{{ max_text }}" aria-describedby="typed-help">{{ typed.text }}</textarea>
+                <div class="helptext" id="typed-help">
+                    For example:
+                    <ul>
+                        <li>credit_hours must be between 0 and 30</li>
+                        <li>add WAITLIST to status</li>
+                        <li>status must be one of ACTIVE, INACTIVE</li>
+                        <li>student_id is required</li>
+                        <li>student_id must be unique</li>
+                        <li>enrolled_on must be a date</li>
+                        <li>remove the range rule from credit_hours</li>
+                    </ul>
+                </div>
+                <button type="submit" name="action" value="type" class="btn">Fill in these changes</button>
+            </div>
+        </section>
         <section class="panel" aria-labelledby="rules-title">
             <div class="panel__head"><h2 class="panel__title" id="rules-title">Rules</h2></div>
             <div class="panel__body">

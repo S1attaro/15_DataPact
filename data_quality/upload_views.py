@@ -20,6 +20,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from .models import Contract, Dataset, ValidationRule, ValidationRun, Violation
+from .rule_text import FIELDS, MAX_TEXT, apply_text
 from .upload_forms import MAX_RULES, ChangeNoteForm, RuleFormSet, UploadForm, rule_initial
 from .validation import check_file
 
@@ -130,6 +131,16 @@ def fingerprint(dataset, source):
     return hashlib.sha256(json.dumps([versions, rules], default=str).encode()).hexdigest()
 
 
+def form_rows(formset):
+    """The rules as they stand in a submitted form, saved or not, valid or not."""
+    rows = []
+    for form in formset.forms:
+        row = {name: form[name].value() or "" for name in FIELDS}
+        if (row["column_name"] or row["rule_type"]) and not form["DELETE"].value():
+            rows.append(row)
+    return rows
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def rules_edit(request, pk):
@@ -139,16 +150,27 @@ def rules_edit(request, pk):
     source, is_draft = editing_source(dataset)
     initial = [rule_initial(rule) for rule in source.rules.all()] if source else []
     token = fingerprint(dataset, source)
+    typed = None  # what came of "Type your changes": text, done, missed
 
     if request.method == "POST":
         if request.POST.get("token") != token:
             messages.error(request, "The rules changed after you opened this page, so your edits were not saved. "
                                     "Here is the current version.")
             return redirect("data_quality:rules-edit", pk=dataset.pk)
-        formset = RuleFormSet(request.POST, initial=initial, prefix="rules")
+        # No initial here: the submitted rows may no longer line up with the
+        # saved ones (a typed change can remove a row), and Django would read
+        # a row that equals the saved rule at its position as left blank.
+        formset = RuleFormSet(request.POST, prefix="rules")
         note = ChangeNoteForm(request.POST)
+        if request.POST.get("action") == "type":
+            text = request.POST.get("typed", "")[:MAX_TEXT]
+            rows, done, missed = apply_text(text, form_rows(formset))
+            typed = {"done": done, "missed": missed, "text": "\n".join(sentence for sentence, _ in missed)}
+            formset = RuleFormSet(initial=rows, prefix="rules")
+            reason = request.POST.get("change_note", "").strip() or "; ".join(done)
+            note = ChangeNoteForm(initial={"change_note": reason[:255]})
         # Both are checked, so every problem is shown at once.
-        if all([formset.is_valid(), note.is_valid()]):
+        elif all([formset.is_valid(), note.is_valid()]):
             activate = request.POST.get("action") == "activate"
             try:
                 contract = save_rules(dataset, source if is_draft else None, formset.kept(),
@@ -175,7 +197,7 @@ def rules_edit(request, pk):
     return render(request, "data_quality/rules_edit.html", {
         "dataset": dataset, "source": source, "is_draft": is_draft, "active": active_contract(dataset),
         "number": number, "formset": formset, "note": note, "token": token, "max_rules": MAX_RULES,
-        "has_errors": request.method == "POST",
+        "has_errors": request.method == "POST" and typed is None, "typed": typed, "max_text": MAX_TEXT,
     })
 
 
