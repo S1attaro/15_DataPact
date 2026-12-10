@@ -12,6 +12,8 @@ Context (supplied by ai_views.violation_explain):
     cause_label  human label for result.likely_cause
     unavailable  True when the chosen engine could not be used (status 503)
     failure      why: "off", "timeout", "unreachable", "busy", "rejected" or "error"
+    rate_limited True when this account used its hourly explain limit (status 429;
+                 no model was asked); wait_minutes and limit say how long / how many
     engine       "local" or "groq" after a POST; engine_label names it
     engines      ai_views.engine_choices(): each engine, whether this server
                  has it set up, and what its button and notes say
@@ -107,7 +109,11 @@ by Django's autoescaping; nothing here uses |safe.
         <section class="panel{% if result and not unavailable %} record__suggestion ai-answer--new{% endif %}" id="ai-suggestion" tabindex="-1" aria-labelledby="ai-suggestion-title">
             <div class="panel__head"><h2 class="panel__title" id="ai-suggestion-title">AI suggestion</h2></div>
             <div class="panel__body">
-                {% if unavailable %}
+                {% if rate_limited %}
+                    <p class="message message--warning">
+                        You have reached the explanation limit for this account ({{ limit }} per hour). Try again in about {{ wait_minutes }} minute{{ wait_minutes|pluralize }}.
+                    </p>
+                {% elif unavailable %}
                     <p class="message message--warning">
                         {% if failure == "off" and engine == "groq" %}
                             Groq is not set up on this server, so it cannot answer here.

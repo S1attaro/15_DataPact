@@ -222,7 +222,8 @@ class ContractStylesheetTests(StylesheetMixin, TestCase):
 class ManageData(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.user = User.objects.create_user("manage_owner", password="pw")
+        # Registering a dataset is staff-only (Dec 2026), so the account doing it is staff.
+        cls.user = User.objects.create_user("manage_owner", password="pw", is_staff=True)
         cls.registrar = Dataset.objects.create(name="Monthly Enrollment Export", owner=cls.user, source_team="Registrar")
         Dataset.objects.create(name="Weekly Sales Extract", owner=cls.user, source_team="Finance")
 

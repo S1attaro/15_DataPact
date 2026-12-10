@@ -641,6 +641,9 @@ class StylesheetMixin:
         return self.colour(value.group(1))
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 class PrimaryButtonStyleTests(StylesheetMixin, TestCase):
     """The stylesheet rules behind the "+ Register dataset" buttons."""
 
@@ -745,8 +748,10 @@ class UnavailableActionTests(SignedInClientMixin, TestCase):
             self.unavailable_blocks(html),
             [
                 ("Upload new file", "Uploading files is not available yet."),
-                ("View / edit rules", "Editing contract rules is not available yet."),
                 ("+ New contract version", "Creating contract versions is not available yet."),
+                # Dec 2026: viewing rules works now (the "Rules in force" panel,
+                # after the versions); only editing them is still unavailable.
+                ("Edit rules", "Editing contract rules is not available yet."),
             ],
         )
         # Every disabled control on the page goes through the shared partial,
@@ -767,7 +772,7 @@ class UnavailableActionTests(SignedInClientMixin, TestCase):
             reverse("data_quality:dataset-detail", args=[dataset.pk])
         ).content.decode()
         labels = [label for label, _ in self.unavailable_blocks(html)]
-        self.assertEqual(labels, ["Upload new file", "View / edit rules"])
+        self.assertEqual(labels, ["Upload new file", "Edit rules"])
 
 
 class UnavailableActionStyleTests(StylesheetMixin, TestCase):
@@ -1065,6 +1070,9 @@ class DatasetManageViewGetTests(SignedInClientMixin, TestCase):
 class DatasetManageViewPostTests(SignedInClientMixin, TestCase):
     def setUp(self):
         self.owner = User.objects.create_user("owner1", password="pw")
+        # Registering a dataset is staff-only (Dec 2026): the signed-in account is staff here.
+        self.signed_in_user.is_staff = True
+        self.signed_in_user.save(update_fields=["is_staff"])
 
     def _payload(self, **overrides):
         payload = {
@@ -1245,6 +1253,9 @@ class SiteChromeTests(SignedInClientMixin, TestCase):
 
     def setUp(self):
         self.owner = User.objects.create_user("owner1", password="pw")
+        # Registering a dataset is staff-only (Dec 2026): the signed-in account is staff here.
+        self.signed_in_user.is_staff = True
+        self.signed_in_user.save(update_fields=["is_staff"])
 
     def test_nav_links_to_every_built_page(self):
         response = self.client.get(reverse("data_quality:dataset-list"))
@@ -1307,6 +1318,9 @@ def nav_links(html):
     return re.findall(r'<a[^>]+href="([^"]+)"', header)
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 class HomePageTests(TestCase):
     """The root URL is a real page, not a 404 (Section 1)."""
 
@@ -2165,6 +2179,9 @@ def finish_google_login(email, verified=True, uid="1234567890"):
     return request, response
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 @override_settings(SOCIALACCOUNT_PROVIDERS=GOOGLE_TEST_PROVIDERS)
 class GoogleAccountLinkingTests(TestCase):
     def test_google_email_matching_an_existing_user_does_not_sign_into_that_user(self):
@@ -2340,6 +2357,9 @@ class AccountsUrlOrderTests(TestCase):
 # ---------------------------------------------------------------
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 class ConditionalNavigationTests(TestCase):
     """Part 1.5: protected links hidden before login, visible after."""
 
@@ -2401,6 +2421,9 @@ class ConditionalNavigationTests(TestCase):
                 self.assertIn(reverse("data_quality:login"), response["Location"])
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 class AuthPageTests(TestCase):
     """Part 1.1 and Part 2.4: the login and signup pages."""
 

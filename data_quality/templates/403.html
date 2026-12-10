@@ -1,0 +1,17 @@
+{% extends "data_quality/base.html" %}
+{% comment %}
+Django's permission-denied page (rendered by django.views.defaults.permission_denied
+whenever a view raises PermissionDenied). The exception's message, written for
+people (for example "Only staff can register datasets."), is shown as the reason.
+CSRF failures keep Django's own page.
+{% endcomment %}
+{% block title %}Not allowed - DataPact{% endblock %}
+{% block page_title %}You can't do that here{% endblock %}
+{% block content %}
+    <div class="panel">
+        <div class="panel__body">
+            <p>{{ exception|default:"This account does not have permission for that action." }}</p>
+            <p><a class="btn" href="{% url 'data_quality:dataset-list' %}">Back to the datasets</a></p>
+        </div>
+    </div>
+{% endblock %}

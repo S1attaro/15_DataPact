@@ -109,6 +109,9 @@ class EmailAuthenticationIsOffTests(TestCase):
         self.assertEqual(settings.ACCOUNT_EMAIL_VERIFICATION, "none")
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 @override_settings(SOCIALACCOUNT_PROVIDERS=TEST_PROVIDERS)
 class GoogleCannotTakeOverAnExistingAccountTests(TestCase):
     """The privilege-escalation path, closed."""
@@ -161,6 +164,9 @@ class GoogleCannotTakeOverAnExistingAccountTests(TestCase):
         self.assertFalse(SocialAccount.objects.filter(user=self.privileged).exists())
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 @override_settings(SOCIALACCOUNT_PROVIDERS=TEST_PROVIDERS)
 class GoogleSignInStillWorksTests(TestCase):
     """Part 2 is not collateral damage of the fix above."""
