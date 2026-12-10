@@ -38,6 +38,9 @@ def main_of(html):
 
 # --- What must not change -----------------------------------------------------------------------
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 class GoogleSignInIsUntouchedTests(TestCase):
     def test_the_google_button_partial_is_byte_for_byte_unchanged(self):
         source = (TEMPLATES / "data_quality" / "includes" / "_google_button.html").read_bytes()
@@ -104,6 +107,9 @@ class LoginPageTests(TestCase):
         self.assertNotIn('id="auth-errors"', html)
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 class SignupPageTests(TestCase):
     def post(self, **data):
         values = {"username": "newcomer", "password1": "Spindrift-Harbour-41", "password2": "Spindrift-Harbour-41"}
@@ -144,6 +150,9 @@ class SignupPageTests(TestCase):
 
 # --- django-allauth pages -----------------------------------------------------------------------
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 class AllauthLayoutTests(TestCase):
     SIGNED_OUT = ("/accounts/password/reset/", "/accounts/3rdparty/login/cancelled/",
                   "/accounts/3rdparty/login/error/", "/accounts/inactive/")

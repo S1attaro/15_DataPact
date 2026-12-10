@@ -16,12 +16,15 @@ logged.
 """
 
 import logging
+import math
 import time
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from .ai import explain, groq_client, prompts
@@ -125,6 +128,50 @@ def log_explain(request, violation, engine, result, started, failed=False):
         logger.warning("Could not log the explain request", exc_info=True)
 
 
+RATE_WINDOW = timedelta(hours=1)
+
+
+def minutes_until_allowed(user):
+    """
+    None while this user may still ask; otherwise how many minutes until the
+    oldest request in the window drops out of it (at least 1).
+
+    A best-effort per-user throttle - a cost guard for a demo site, not a
+    strict or abuse-proof limit. It counts this user's live explain rows in
+    AIRequestLog from the last hour; every explain POST writes one when the
+    engine answers or fails, so the count lives in the database and every
+    web worker sees the same number (the default cache is per process).
+    Benchmark rows never count.
+
+    Known gap: a row is written only when the engine has finished, so
+    requests from one account that arrive while earlier ones are still
+    waiting for the model are not yet counted, and each can get through (a
+    burst can exceed the limit by the number of requests in flight). Closing
+    it needs a row written before the model call with a status the
+    dashboard leaves out - a model change and a migration, so it was left
+    for after the presentation. Also uncounted: a request whose row fails
+    to save (log_explain swallows that) or whose worker dies mid-request.
+    If the count itself fails, the request is let through (fail open).
+    """
+    limit = max(0, settings.AI_EXPLAIN_LIMIT_PER_HOUR)
+    if limit == 0:
+        return math.ceil(RATE_WINDOW.total_seconds() / 60)  # explanations switched off
+    try:
+        recent = AIRequestLog.objects.filter(
+            feature=AIRequestLog.Feature.EXPLAIN,
+            source=AIRequestLog.Source.LIVE,
+            user_label=recorder.user_label(user),
+            created_at__gte=timezone.now() - RATE_WINDOW,
+        ).order_by("created_at").values_list("created_at", flat=True)
+        stamps = list(recent[:limit])
+    except Exception:
+        logger.warning("Could not count explain requests; letting this one through", exc_info=True)
+        return None
+    if len(stamps) < limit:
+        return None
+    return max(1, math.ceil((stamps[0] + RATE_WINDOW - timezone.now()).total_seconds() / 60))
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def violation_explain(request, pk):
@@ -148,6 +195,12 @@ def violation_explain(request, pk):
         if engine not in ENGINES:
             return HttpResponseBadRequest("Unknown engine.")
         context.update(attempted=True, engine=engine, engine_label=engine_label(engine))
+        minutes = minutes_until_allowed(request.user)
+        if minutes is not None:
+            # Over the hourly limit: no model is asked and nothing is logged.
+            context.update(rate_limited=True, wait_minutes=minutes,
+                           limit=max(0, settings.AI_EXPLAIN_LIMIT_PER_HOUR))
+            return render(request, "data_quality/violation_explain.html", context, status=429)
         retry = False
         started = time.perf_counter()
         try:

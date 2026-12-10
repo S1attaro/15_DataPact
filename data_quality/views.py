@@ -4,6 +4,7 @@ from io import StringIO
 import requests
 
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -18,6 +19,7 @@ from django.views.generic import DetailView, ListView
 
 from . import charts, vega
 from .access import api_login_required, public_api
+from .rules_display import describe_rule
 from .forms import DatasetForm
 from .models import Contract, Dataset, ValidationRun, Violation
 
@@ -263,6 +265,14 @@ class DatasetDetailView(LoginRequiredMixin, DetailView):
             1 for v in violations if v.resolution == Violation.Resolution.OPEN
         )
         context["standing"] = self._standing(contracts, runs, violations)
+
+        # December 2026: the rules of the version in force, read-only, in one
+        # query. No version in force means no rules are shown (none invented).
+        active = context["standing"]["active"]
+        context["active_rules"] = (
+            [describe_rule(rule) for rule in active.rules.order_by("column_name", "rule_type", "pk")]
+            if active else []
+        )
         if not violations:
             # Only an empty list needs to know whether any run happened, and
             # whether one ended in an error (so that is not read as a pass).
@@ -434,10 +444,17 @@ class DatasetManageView(LoginRequiredMixin, View):
             "datasets": self._datasets(team),
             "team": team,
             "form": DatasetForm(),
+            "can_register": request.user.is_staff,
         }
         return render(request, self.template_name, context)
 
     def post(self, request):
+        # December 2026: registering writes to the shared workspace, so only
+        # staff may do it. Checked here, on the request itself, not only by
+        # hiding the form: a hand-made POST from any other account gets 403.
+        if not request.user.is_staff:
+            raise PermissionDenied("Only staff can register datasets.")
+
         team = request.POST.get("team", "").strip()
         form = DatasetForm(request.POST)
 
@@ -450,6 +467,7 @@ class DatasetManageView(LoginRequiredMixin, View):
             "datasets": self._datasets(team),
             "team": team,
             "form": form,
+            "can_register": True,
         }
         return render(request, self.template_name, context)
 

@@ -24,7 +24,7 @@ rendered pages were also checked in a browser (see the PR notes).
 
 import re
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from data_quality.models import Dataset
@@ -96,6 +96,9 @@ class NavigationSemanticsTests(SignedInClientMixin, TestCase):
         self.assertNotRegex(nav, r"<a [^>]*>\s*Upload")
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 class MenuToggleTests(SignedInClientMixin, TestCase):
     BUTTON = (
         '<button type="button" class="btn btn--ghost btn--sm menutoggle" '

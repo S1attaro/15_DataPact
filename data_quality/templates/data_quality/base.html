@@ -211,7 +211,7 @@ it in production. See docs/notes/notes.txt section 30.
                     </form>
                 {% else %}
                     <a class="useraccount__link" href="{% url 'data_quality:login' %}">Log in</a>
-                    <a class="btn btn--primary btn--sm" href="{% url 'data_quality:signup' %}">Sign up</a>
+                    {% if signup_open %}<a class="btn btn--primary btn--sm" href="{% url 'data_quality:signup' %}">Sign up</a>{% endif %}
                 {% endif %}
             </div>
             </div>
