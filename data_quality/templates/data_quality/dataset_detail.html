@@ -311,12 +311,14 @@ contract editor, wireframe screen 3); see upload_views.py.
         </table>
     </section>
 
-    {% if violations %}
+    {% if violations and split_view %}
     {% comment %}
         Split view (Hriday): on a wide screen, Investigate loads the violation
         page into this panel instead of leaving the dataset. Clicking another
         row swaps the panel; the Explain buttons inside still work. Without
         JavaScript, or below 64em, the link opens the full page as before.
+        Switched off for now (views.SPLIT_VIEW_ENABLED), so none of this is
+        sent and Investigate always opens the full page.
     {% endcomment %}
     <aside class="vpanel" id="vpanel" aria-label="Violation details" hidden>
         <div class="vpanel__bar">
