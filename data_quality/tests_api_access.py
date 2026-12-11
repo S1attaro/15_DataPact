@@ -211,6 +211,7 @@ APP_NAMESPACE = "data_quality"
 # names it, so the gap this whole section exists to close cannot reopen.
 ROUTE_ARGS = {
     "dataset-detail": [1],
+    "rules-edit": [1],
     "vega-chart-spec": [1],
     "violation-explain": [1],
 }

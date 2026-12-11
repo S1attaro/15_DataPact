@@ -547,8 +547,8 @@ class RulesInForceTests(TestCase):
         self.assertIn("<caption", rules)
         self.assertIn('scope="col"', rules)
 
-    def test_the_section_says_rules_cannot_be_edited_here(self):
-        self.assertIn("Editing contract rules is not available yet.", self.section())
+    def test_the_section_says_only_staff_can_edit_rules(self):
+        self.assertIn("Only staff can edit contract rules.", self.section())
 
     def test_no_active_version_says_so_instead_of_inventing_rules(self):
         self.active.status = Contract.Status.RETIRED

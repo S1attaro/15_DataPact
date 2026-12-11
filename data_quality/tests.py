@@ -504,7 +504,9 @@ class EmptyStateActionTests(SignedInClientMixin, TestCase):
         self.assertTemplateUsed(response, "data_quality/dataset_manage.html")
         self.assertContains(response, "Register a new dataset")
 
-    def test_new_contract_version_action_stays_disabled(self):
+    def test_new_contract_version_action_opens_the_rule_editor(self):
+        self.signed_in_user.is_staff = True
+        self.signed_in_user.save()
         owner = User.objects.create_user("owner1", password="pw")
         dataset = Dataset.objects.create(
             name="Weekly Sales Extract", owner=owner, source_team="Finance"
@@ -519,10 +521,9 @@ class EmptyStateActionTests(SignedInClientMixin, TestCase):
             self.assertNotIn("href=", empty_action)
         action = contracts_action
         self.assertIn("+ New contract version", action)
-        self.assertIn("btn--disabled", action)
-        self.assertIn("Creating contract versions is not available yet.", action)
+        self.assertNotIn("btn--disabled", action)
+        self.assertIn(reverse("data_quality:rules-edit", args=[dataset.pk]), action)
         self.assertNotIn("title=", action)
-        self.assertNotIn("href=", action)
 
     def test_empty_states_without_an_action_still_have_none(self):
         urls = (
@@ -737,7 +738,7 @@ class UnavailableActionTests(SignedInClientMixin, TestCase):
         html = render_to_string(self.PARTIAL, {"label": "Export"})
         self.assertEqual(self.unavailable_blocks(html), [("Export", "Not available yet.")])
 
-    def test_dataset_detail_explains_every_unavailable_action(self):
+    def test_dataset_detail_offers_upload_and_rule_editing(self):
         owner = User.objects.create_user("owner1", password="pw")
         dataset = Dataset.objects.create(
             name="Weekly Sales Extract", owner=owner, source_team="Finance"
@@ -747,15 +748,11 @@ class UnavailableActionTests(SignedInClientMixin, TestCase):
         self.assertEqual(
             self.unavailable_blocks(html),
             [
-                ("Upload new file", "Uploading files is not available yet."),
-                ("+ New contract version", "Creating contract versions is not available yet."),
-                # Dec 2026: viewing rules works now (the "Rules in force" panel,
-                # after the versions); only editing them is still unavailable.
-                ("Edit rules", "Editing contract rules is not available yet."),
+                ("Upload new file", "Only staff can upload files."),
+                ("+ New contract version", "Only staff can create contract versions."),
+                ("Edit rules", "Only staff can edit contract rules."),
             ],
         )
-        # Every disabled control on the page goes through the shared partial,
-        # and none of them hides its reason in a tooltip or in course jargon.
         self.assertEqual(html.count("btn--disabled"), 3)
         page = html[html.index('<main'):]
         self.assertNotRegex(page, r'btn--disabled"[^>]*title=')
@@ -773,6 +770,14 @@ class UnavailableActionTests(SignedInClientMixin, TestCase):
         ).content.decode()
         labels = [label for label, _ in self.unavailable_blocks(html)]
         self.assertEqual(labels, ["Upload new file", "Edit rules"])
+        self.signed_in_user.is_staff = True
+        self.signed_in_user.save()
+        html = self.client.get(
+            reverse("data_quality:dataset-detail", args=[dataset.pk])
+        ).content.decode()
+        self.assertIn(">Upload new file</a>", html)
+        self.assertIn(">Edit rules</a>", html)
+        self.assertNotIn("+ New contract version", html)
 
 
 class UnavailableActionStyleTests(StylesheetMixin, TestCase):

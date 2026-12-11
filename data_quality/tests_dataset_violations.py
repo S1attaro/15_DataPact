@@ -255,7 +255,9 @@ class DatasetViolationsEmptyTests(DiscoveryData):
         self.assertNotContains(self.client.get(detail_url(clean)), "ended in an error")
 
     def test_the_empty_panel_adds_no_disabled_action(self):
-        """The page's three unavailable actions stay the only disabled controls (UX Stage 1)."""
+        """For staff nothing on the page is disabled, the empty panel included."""
+        self.user.is_staff = True
+        self.user.save()
         new = Dataset.objects.create(name="New Feed", owner=self.user, source_team="Ops")
         html = self.client.get(detail_url(new)).content.decode()
-        self.assertEqual(html.count("btn--disabled"), 3)
+        self.assertNotIn("btn--disabled", html)

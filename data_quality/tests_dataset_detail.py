@@ -361,11 +361,9 @@ class ContractVersionsTests(DetailData):
         contracts_action, runs_action, violations_action = empty_state_actions(html)
         self.assertIn("+ New contract version", contracts_action)
         self.assertNotIn("btn", runs_action)
-        # Dec 2026: the unavailable rule editor moved to the "Rules in force"
-        # panel, which says no version is in force for this dataset.
         rules = section(html, "rules")
         self.assertIn("Edit rules", rules)
-        self.assertIn("Editing contract rules is not available yet.", rules)
+        self.assertIn("Only staff can edit contract rules.", rules)
         self.assertIn("No contract version is in force", rules)
 
 
@@ -400,10 +398,12 @@ class ProtectedTests(DetailData):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response["Location"].startswith(str(settings.LOGIN_URL)) or "/accounts/login/" in response["Location"])
 
-    def test_unavailable_actions_are_unchanged(self):
+    def test_upload_and_rule_editing_are_offered_to_staff(self):
+        self.user.is_staff = True
+        self.user.save()
         html = self.html(self.enrollment)
-        self.assertEqual(html.count("btn--disabled"), 2)
-        self.assertIn("Uploading files is not available yet.", html)
+        self.assertNotIn("btn--disabled", html)
+        self.assertIn(">Upload new file</a>", html)
 
 
 class QueryCountTests(DetailData):
