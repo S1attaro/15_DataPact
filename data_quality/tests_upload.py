@@ -122,6 +122,12 @@ class Pages(TestCase):
         return self.client.post(UPLOAD, {"dataset": (dataset or self.dataset).pk, "file": file}, follow=True)
 
 
+class WordingTests(Pages):
+    def test_one_row_is_not_called_rows(self):
+        self.assertContains(self.send("qty\n5\n"), "passed: 1 row, every rule met")
+        self.assertContains(self.send("qty\n5\n6\n"), "passed: 2 rows, every rule met")
+
+
 class StaffOnlyTests(Pages):
     """Both write to the shared workspace, so other accounts are refused on the request itself."""
 

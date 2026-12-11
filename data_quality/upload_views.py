@@ -99,7 +99,8 @@ def _check_upload(request, dataset, file):
 
     checked = f"{name} was checked against contract v{contract.version_number}"
     if outcome.status == ValidationRun.Status.PASSED:
-        messages.success(request, f"{checked} and passed: {outcome.row_count:,} rows, every rule met.")
+        rows = outcome.row_count
+        messages.success(request, f"{checked} and passed: {rows:,} row{'' if rows == 1 else 's'}, every rule met.")
     elif outcome.status == ValidationRun.Status.FAILED:
         broken = len(outcome.breaches)
         messages.warning(request, f"{checked} and failed: {broken} rule{'' if broken == 1 else 's'} broken. "
