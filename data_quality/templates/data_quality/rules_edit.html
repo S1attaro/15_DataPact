@@ -20,6 +20,8 @@ does not use.
     </nav>
 {% endblock %}
 
+{% block main_attrs %} data-surface="rules"{% endblock %}
+
 {% block page_title %}Edit rules{% endblock %}
 {% block page_subtitle %}
     <p class="page__subtitle">
@@ -63,21 +65,25 @@ does not use.
                         {% endif %}
                     </div>
                 {% endif %}
-                <label for="typed">Describe what to change, one change per line</label>
-                <textarea id="typed" name="typed" rows="4" maxlength="{{ max_text }}" aria-describedby="typed-help">{{ typed.text }}</textarea>
-                <div class="helptext" id="typed-help">
-                    For example:
-                    <ul>
-                        <li>credit_hours must be between 0 and 30</li>
-                        <li>add WAITLIST to status</li>
-                        <li>status must be one of ACTIVE, INACTIVE</li>
-                        <li>student_id is required</li>
-                        <li>student_id must be unique</li>
-                        <li>enrolled_on must be a date</li>
-                        <li>remove the range rule from credit_hours</li>
-                    </ul>
+                <div class="typed-grid">
+                    <div class="typed-grid__entry">
+                        <label for="typed">Describe what to change, one change per line</label>
+                        <textarea id="typed" name="typed" rows="5" maxlength="{{ max_text }}" aria-describedby="typed-help">{{ typed.text }}</textarea>
+                        <button type="submit" name="action" value="type" class="btn">Fill in these changes</button>
+                    </div>
+                    <div class="helptext typed-grid__examples" id="typed-help">
+                        For example:
+                        <ul>
+                            <li>credit_hours must be between 0 and 30</li>
+                            <li>add WAITLIST to status</li>
+                            <li>status must be one of ACTIVE, INACTIVE</li>
+                            <li>student_id is required</li>
+                            <li>student_id must be unique</li>
+                            <li>enrolled_on must be a date</li>
+                            <li>remove the range rule from credit_hours</li>
+                        </ul>
+                    </div>
                 </div>
-                <button type="submit" name="action" value="type" class="btn">Fill in these changes</button>
             </div>
         </section>
         <section class="panel" aria-labelledby="rules-title">
@@ -93,14 +99,18 @@ does not use.
         <section class="panel" aria-labelledby="save-title">
             <div class="panel__head"><h2 class="panel__title" id="save-title">Save v{{ number }}</h2></div>
             <div class="panel__body">
-                <label for="{{ note.change_note.id_for_label }}">{{ note.change_note.label }}</label>
-                {{ note.change_note }}
-                {{ note.change_note.errors }}
-                <p class="form-note upload__note">Put in force: new uploads are checked against v{{ number }}{% if active %}, and v{{ active.version_number }} is retired{% endif %}. Draft: kept for later, checks nothing.</p>
-                <div class="rule-actions">
-                    <button type="submit" name="action" value="activate" class="btn btn--primary">Save and put in force</button>
-                    <button type="submit" name="action" value="draft" class="btn">Save as draft</button>
+                <div class="save-row">
+                    <div class="save-row__note">
+                        <label for="{{ note.change_note.id_for_label }}">{{ note.change_note.label }}</label>
+                        {{ note.change_note }}
+                        {{ note.change_note.errors }}
+                    </div>
+                    <div class="rule-actions">
+                        <button type="submit" name="action" value="activate" class="btn btn--primary">Save and put in force</button>
+                        <button type="submit" name="action" value="draft" class="btn">Save as draft</button>
+                    </div>
                 </div>
+                <p class="form-note upload__note">Put in force: new uploads are checked against v{{ number }}{% if active %}, and v{{ active.version_number }} is retired{% endif %}. Draft: kept for later, checks nothing.</p>
             </div>
         </section>
     </form>
