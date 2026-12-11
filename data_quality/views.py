@@ -217,6 +217,15 @@ class DatasetListView(LoginRequiredMixin, ListView):
         return context
 
 
+# Hriday's split view (Investigate opens a violation in a panel beside the
+# dataset) is switched off for the December 2026 presentation: when two rows
+# were clicked quickly, a slow reply could fill the panel with a different
+# violation from the one selected. Investigate opens the full violation page.
+# The panel's markup and script stay in dataset_detail.html; set this to True
+# to bring them back once that is fixed.
+SPLIT_VIEW_ENABLED = False
+
+
 class DatasetDetailView(LoginRequiredMixin, DetailView):
     """
     Generic CBV: one dataset with its contract version history. Mirrors
@@ -265,6 +274,7 @@ class DatasetDetailView(LoginRequiredMixin, DetailView):
             1 for v in violations if v.resolution == Violation.Resolution.OPEN
         )
         context["standing"] = self._standing(contracts, runs, violations)
+        context["split_view"] = SPLIT_VIEW_ENABLED
 
         # December 2026: the rules of the version in force, read-only, in one
         # query. No version in force means no rules are shown (none invented).

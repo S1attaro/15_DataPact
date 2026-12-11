@@ -19,6 +19,7 @@ import re
 from datetime import datetime, timedelta, timezone as dt_timezone
 from html import unescape
 from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import quote
 
 from django.conf import settings
@@ -404,6 +405,41 @@ class ProtectedTests(DetailData):
         html = self.html(self.enrollment)
         self.assertNotIn("btn--disabled", html)
         self.assertIn(">Upload new file</a>", html)
+
+
+class SplitViewIsOffTests(DetailData):
+    """
+    December 2026 presentation: Hriday's split view (a violation opened in a
+    side panel beside the dataset) is switched off, because a slow reply
+    could fill the panel with a different violation from the one selected.
+    Investigate is a plain link to the full violation page, so nothing on the
+    page can intercept it. views.SPLIT_VIEW_ENABLED turns the panel back on.
+    """
+
+    def test_the_panel_and_its_script_are_not_on_the_page(self):
+        html = self.html(self.enrollment)
+
+        self.assertNotIn('id="vpanel"', html)
+        self.assertNotIn("vpanel", html)
+        self.assertNotIn("DOMParser", html)
+
+    def test_investigate_links_go_to_the_full_violation_page(self):
+        html = self.html(self.enrollment)
+        links = re.findall(r'class="vtable__next"><a href="([^"]+)"', html)
+
+        expected = sorted(
+            reverse("data_quality:violation-explain", args=[pk])
+            for pk in Violation.objects.filter(rule__contract__dataset=self.enrollment).values_list("pk", flat=True)
+        )
+        self.assertEqual(sorted(links), expected)
+        self.assertEqual(self.client.get(links[0]).status_code, 200)
+
+    def test_the_switch_still_brings_the_panel_back(self):
+        # The markup is kept, not deleted; this proves the switch is the only thing turning it off.
+        with patch("data_quality.views.SPLIT_VIEW_ENABLED", True):
+            html = self.html(self.enrollment)
+
+        self.assertIn('id="vpanel"', html)
 
 
 class QueryCountTests(DetailData):
