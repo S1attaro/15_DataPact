@@ -15,6 +15,7 @@ templates so that Ashok can restyle the pages (Part 1.5 / Part 2.4) without
 touching any of this.
 """
 
+from django.conf import settings
 from django.contrib.auth import login
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.views import LoginView, LogoutView
@@ -72,6 +73,13 @@ def signup(request):
     """
     if request.user.is_authenticated:
         return redirect("data_quality:home")
+
+    # Registration can be closed (settings.DATAPACT_SIGNUP_OPEN). Then the
+    # page explains it and a POST is refused outright, so hiding the links
+    # is not the only thing standing between a visitor and a new account.
+    if not settings.DATAPACT_SIGNUP_OPEN:
+        status = 403 if request.method == "POST" else 200
+        return render(request, "registration/signup_closed.html", status=status)
 
     if request.method == "POST":
         form = UserCreationForm(request.POST)

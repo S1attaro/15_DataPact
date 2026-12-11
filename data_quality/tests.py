@@ -505,6 +505,8 @@ class EmptyStateActionTests(SignedInClientMixin, TestCase):
         self.assertContains(response, "Register a new dataset")
 
     def test_new_contract_version_action_opens_the_rule_editor(self):
+        self.signed_in_user.is_staff = True
+        self.signed_in_user.save()
         owner = User.objects.create_user("owner1", password="pw")
         dataset = Dataset.objects.create(
             name="Weekly Sales Extract", owner=owner, source_team="Finance"
@@ -640,6 +642,9 @@ class StylesheetMixin:
         return self.colour(value.group(1))
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 class PrimaryButtonStyleTests(StylesheetMixin, TestCase):
     """The stylesheet rules behind the "+ Register dataset" buttons."""
 
@@ -740,12 +745,15 @@ class UnavailableActionTests(SignedInClientMixin, TestCase):
         )
         response = self.client.get(reverse("data_quality:dataset-detail", args=[dataset.pk]))
         html = response.content.decode()
-        rules = reverse("data_quality:rules-edit", args=[dataset.pk])
-        self.assertIn(f'href="{reverse("data_quality:upload")}?dataset={dataset.pk}">Upload new file</a>', html)
-        self.assertIn(f'href="{rules}">View / edit rules</a>', html)
-        self.assertIn(f'href="{rules}">+ New contract version</a>', html)
-        self.assertEqual(self.unavailable_blocks(html), [])
-        self.assertNotIn("btn--disabled", html)
+        self.assertEqual(
+            self.unavailable_blocks(html),
+            [
+                ("Upload new file", "Only staff can upload files."),
+                ("+ New contract version", "Only staff can create contract versions."),
+                ("Edit rules", "Only staff can edit contract rules."),
+            ],
+        )
+        self.assertEqual(html.count("btn--disabled"), 3)
         page = html[html.index('<main'):]
         self.assertNotRegex(page, r'btn--disabled"[^>]*title=')
         self.assertNotIn("later assignment", page)
@@ -760,8 +768,15 @@ class UnavailableActionTests(SignedInClientMixin, TestCase):
         html = self.client.get(
             reverse("data_quality:dataset-detail", args=[dataset.pk])
         ).content.decode()
+        labels = [label for label, _ in self.unavailable_blocks(html)]
+        self.assertEqual(labels, ["Upload new file", "Edit rules"])
+        self.signed_in_user.is_staff = True
+        self.signed_in_user.save()
+        html = self.client.get(
+            reverse("data_quality:dataset-detail", args=[dataset.pk])
+        ).content.decode()
         self.assertIn(">Upload new file</a>", html)
-        self.assertIn(">View / edit rules</a>", html)
+        self.assertIn(">Edit rules</a>", html)
         self.assertNotIn("+ New contract version", html)
 
 
@@ -1060,6 +1075,9 @@ class DatasetManageViewGetTests(SignedInClientMixin, TestCase):
 class DatasetManageViewPostTests(SignedInClientMixin, TestCase):
     def setUp(self):
         self.owner = User.objects.create_user("owner1", password="pw")
+        # Registering a dataset is staff-only (Dec 2026): the signed-in account is staff here.
+        self.signed_in_user.is_staff = True
+        self.signed_in_user.save(update_fields=["is_staff"])
 
     def _payload(self, **overrides):
         payload = {
@@ -1240,6 +1258,9 @@ class SiteChromeTests(SignedInClientMixin, TestCase):
 
     def setUp(self):
         self.owner = User.objects.create_user("owner1", password="pw")
+        # Registering a dataset is staff-only (Dec 2026): the signed-in account is staff here.
+        self.signed_in_user.is_staff = True
+        self.signed_in_user.save(update_fields=["is_staff"])
 
     def test_nav_links_to_every_built_page(self):
         response = self.client.get(reverse("data_quality:dataset-list"))
@@ -1302,6 +1323,9 @@ def nav_links(html):
     return re.findall(r'<a[^>]+href="([^"]+)"', header)
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 class HomePageTests(TestCase):
     """The root URL is a real page, not a 404 (Section 1)."""
 
@@ -2160,6 +2184,9 @@ def finish_google_login(email, verified=True, uid="1234567890"):
     return request, response
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 @override_settings(SOCIALACCOUNT_PROVIDERS=GOOGLE_TEST_PROVIDERS)
 class GoogleAccountLinkingTests(TestCase):
     def test_google_email_matching_an_existing_user_does_not_sign_into_that_user(self):
@@ -2335,6 +2362,9 @@ class AccountsUrlOrderTests(TestCase):
 # ---------------------------------------------------------------
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 class ConditionalNavigationTests(TestCase):
     """Part 1.5: protected links hidden before login, visible after."""
 
@@ -2396,6 +2426,9 @@ class ConditionalNavigationTests(TestCase):
                 self.assertIn(reverse("data_quality:login"), response["Location"])
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 class AuthPageTests(TestCase):
     """Part 1.1 and Part 2.4: the login and signup pages."""
 

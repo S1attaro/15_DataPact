@@ -361,8 +361,10 @@ class ContractVersionsTests(DetailData):
         contracts_action, runs_action, violations_action = empty_state_actions(html)
         self.assertIn("+ New contract version", contracts_action)
         self.assertNotIn("btn", runs_action)
-        self.assertIn("View / edit rules", versions)
-        self.assertIn(reverse("data_quality:rules-edit", args=[self.empty.pk]), versions)
+        rules = section(html, "rules")
+        self.assertIn("Edit rules", rules)
+        self.assertIn("Only staff can edit contract rules.", rules)
+        self.assertIn("No contract version is in force", rules)
 
 
 # --- Protected and unchanged -------------------------------------------------------------------------
@@ -396,7 +398,9 @@ class ProtectedTests(DetailData):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response["Location"].startswith(str(settings.LOGIN_URL)) or "/accounts/login/" in response["Location"])
 
-    def test_upload_and_rule_editing_are_offered(self):
+    def test_upload_and_rule_editing_are_offered_to_staff(self):
+        self.user.is_staff = True
+        self.user.save()
         html = self.html(self.enrollment)
         self.assertNotIn("btn--disabled", html)
         self.assertIn(">Upload new file</a>", html)
@@ -410,10 +414,12 @@ class QueryCountTests(DetailData):
         return len(queries)
 
     def test_six_queries_whatever_the_dataset(self):
-        # session, user, dataset, versions (rule counts annotated), runs, violations
+        # session, user, dataset, versions (rule counts annotated), runs, violations,
+        # and (Dec 2026) one more for the rules of the version in force, if any.
         for ds in (self.enrollment, self.older, self.current, self.draft, self.empty, self.errored):
             with self.subTest(dataset=ds.name):
-                self.assertEqual(self.count(ds), 6)
+                in_force = ds.contracts.filter(status="ACTIVE").exists()
+                self.assertEqual(self.count(ds), 6 + int(in_force))
 
     def test_flat_as_versions_runs_and_violations_grow(self):
         before = self.count(self.enrollment)

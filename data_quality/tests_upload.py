@@ -107,7 +107,7 @@ class PatternTests(SimpleTestCase):
 class Pages(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.user = User.objects.create_user("sam", password="pw")
+        cls.user = User.objects.create_user("sam", password="pw", is_staff=True)
         cls.dataset = Dataset.objects.create(name="Feed", owner=cls.user, source_team="Ops")
         cls.v1 = Contract.objects.create(dataset=cls.dataset, version_number=1, status="ACTIVE")
         cls.old_rule = ValidationRule.objects.create(contract=cls.v1, column_name="qty", rule_type="RANGE",
@@ -120,6 +120,27 @@ class Pages(TestCase):
     def send(self, text, name="feed.csv", dataset=None):
         file = SimpleUploadedFile(name, text if isinstance(text, bytes) else text.encode())
         return self.client.post(UPLOAD, {"dataset": (dataset or self.dataset).pk, "file": file}, follow=True)
+
+
+class StaffOnlyTests(Pages):
+    """Both write to the shared workspace, so other accounts are refused on the request itself."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(User.objects.create_user("visitor", password="pw"))
+
+    def test_nobody_else_can_upload(self):
+        self.assertContains(self.client.get(UPLOAD), "Only staff can upload files.")
+        self.assertNotContains(self.client.get(UPLOAD), 'type="file"')
+        self.assertContains(self.send("qty\n5\n"), "Only staff can upload files.", status_code=403)
+        self.assertEqual(ValidationRun.objects.count(), 0)
+
+    def test_nobody_else_can_edit_rules(self):
+        for response in (self.client.get(self.rules_url),
+                         self.client.post(self.rules_url, {"action": "activate"}),
+                         self.client.post(self.rules_url, {"action": "type", "typed": "qty max 5"})):
+            self.assertContains(response, "Only staff can edit contract rules.", status_code=403)
+        self.assertEqual(self.dataset.contracts.count(), 1)
 
 
 class UploadTests(Pages):

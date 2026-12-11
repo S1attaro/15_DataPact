@@ -1187,7 +1187,7 @@ button[aria-disabled="true"] { cursor: progress; }
 .answers thead th {
     padding: 0.3rem 0.5rem 0.35rem 0;
     text-align: left;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 650;
     font-stretch: 80%;
     letter-spacing: 0.08em;
@@ -2348,6 +2348,8 @@ button[aria-disabled="true"] { cursor: progress; }
 /* The version and the run's file head their rows. */
 .dtable tbody th[scope="row"] { font-weight: 600; text-align: left; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dtable td.muted { max-width: 60ch; overflow-wrap: anywhere; }
+/* Rules in force (December 2026): a pattern is code and may be long. */
+.dtable--rules .rule-pattern { overflow-wrap: anywhere; }
 /* A date stays on one line beside a long file name. */
 .dtable td[data-label="Date"] { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
@@ -2371,6 +2373,8 @@ button[aria-disabled="true"] { cursor: progress; }
     .dtable [data-label="Change note"] { grid-column: 1 / -1; max-width: none; }
     .dtable [data-label="File"] { grid-column: 1 / span 2; grid-row: 1; }
     .dtable [data-label="Outcome"] { grid-column: 3; grid-row: 1; }
+    .dtable [data-label="Requirement"] { grid-column: 1 / -1; }
+    .dtable--rules [data-label="Column"] { grid-column: 1 / span 2; }
     .dtable [data-label]::before {
         content: attr(data-label);
         display: block;

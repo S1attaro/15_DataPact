@@ -44,6 +44,14 @@ field keeps its own error, aria-invalid and aria-describedby (Django 5.2).
             <h2 class="panel__title" id="register-title">Register a new dataset</h2>
         </div>
         <div class="panel__body">
+            {% if not can_register %}
+                {% comment %}
+                    December 2026: registering writes to the shared workspace, so it is
+                    staff-only (DatasetManageView.post refuses anyone else with 403).
+                    Everyone else keeps the list and the filter beside this panel.
+                {% endcomment %}
+                <p>Only staff can register datasets. You can still browse and filter every registered dataset.</p>
+            {% else %}
             {% if form.errors %}
                 <div class="form-errors" id="register-errors" role="alert" tabindex="-1">
                     <p class="form-errors__title">The dataset was not registered. Fix {{ form.errors|length|pluralize:"this,these" }} and register it again:</p>
@@ -82,6 +90,7 @@ field keeps its own error, aria-invalid and aria-describedby (Django 5.2).
 
                 <button type="submit" class="btn btn--primary">Register dataset</button>
             </form>
+            {% endif %}
         </div>
     </section>
 

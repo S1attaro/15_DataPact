@@ -15,6 +15,9 @@ force and the columns that contract checks.
     <section class="panel" aria-labelledby="upload-title">
         <div class="panel__head"><h2 class="panel__title" id="upload-title">Choose a file</h2></div>
         <div class="panel__body">
+            {% if not can_upload %}
+                <p>Only staff can upload files. You can still browse every dataset, run and violation.</p>
+            {% else %}
             {% if chosen and not contract %}
                 <p class="form-errors">{{ chosen.name }} has no contract in force, so there is nothing to check a file against. <a href="{% url 'data_quality:rules-edit' chosen.pk %}">Write its rules first</a>.</p>
             {% elif contract %}
@@ -31,6 +34,7 @@ force and the columns that contract checks.
                 <p class="form-note upload__note">DataPact does not keep the file. For each rule that fails it saves a count and up to five example values.</p>
                 <button type="submit" class="btn btn--primary">Upload and check</button>
             </form>
+            {% endif %}
         </div>
     </section>
 {% endblock %}

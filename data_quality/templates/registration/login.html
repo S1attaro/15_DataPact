@@ -76,8 +76,12 @@ aria-invalid and aria-describedby (Django 5.2). The view, the form, CSRF,
             {% endblock %}
 
             <p class="authswitch">
-                No account yet?
-                <a href="{% url 'data_quality:signup' %}">Create one</a>.
+                {% if signup_open %}
+                    No account yet?
+                    <a href="{% url 'data_quality:signup' %}">Create one</a>.
+                {% else %}
+                    New accounts are not being created right now.
+                {% endif %}
             </p>
         </div>
     </div>

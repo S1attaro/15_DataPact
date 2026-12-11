@@ -7,10 +7,13 @@ discovers any test*.py, so this costs nothing and removes the conflict.
 """
 
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 
+# Signup is closed by default (DATAPACT_SIGNUP_OPEN, Dec 2026); these tests pin
+# how signup behaves when it is open, so they turn it on.
+@override_settings(DATAPACT_SIGNUP_OPEN=True)
 class SignupTests(TestCase):
     """Part 1.1 - the signup half of "custom login and signup pages"."""
 

@@ -156,6 +156,9 @@ class SentenceCaseTests(SignedInClientMixin, TestCase):
 
     def setUp(self):
         owner = User.objects.create_user("owner2", password="pw")
+        # Registering a dataset is staff-only (Dec 2026): the signed-in account is staff here.
+        self.signed_in_user.is_staff = True
+        self.signed_in_user.save(update_fields=["is_staff"])
         self.dataset = Dataset.objects.create(name="Weekly Sales Extract", owner=owner, source_team="Finance")
 
     def test_no_title_case_labels_are_left(self):

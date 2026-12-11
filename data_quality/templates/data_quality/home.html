@@ -56,7 +56,7 @@ Styling: datapact.css, section 18 ("Landing page").
                         <a class="btn btn--lg" href="{% url 'data_quality:contract-search' %}#violation-lookup">Look up a violation</a>
                     {% else %}
                         <a class="btn btn--primary btn--lg" href="{% url 'data_quality:login' %}">Sign in to the demo workspace</a>
-                        <a class="btn btn--lg" href="{% url 'data_quality:signup' %}">Create an account</a>
+                        {% if signup_open %}<a class="btn btn--lg" href="{% url 'data_quality:signup' %}">Create an account</a>{% endif %}
                     {% endif %}
                 </div>
                 <div class="hero__stats">
@@ -243,7 +243,7 @@ Styling: datapact.css, section 18 ("Landing page").
                 </li>
             </ol>
             <p class="band__note">
-                Signed in, you can upload a CSV file, check it against its contract, and edit the rules.
+                Staff accounts can upload a CSV file, check it against its contract, and edit the rules.
                 The example on this page is a recorded run.
             </p>
         </div>
@@ -362,9 +362,14 @@ Styling: datapact.css, section 18 ("Landing page").
             </div>
             {% if not user.is_authenticated %}
                 <p class="band__note">
-                    The registry, contracts, quality history and reports need an account:
-                    <a href="{% url 'data_quality:login' %}">log in</a>, or
-                    <a href="{% url 'data_quality:signup' %}">create one</a> with nothing but a username.
+                    {% if signup_open %}
+                        The registry, contracts, quality history and reports need an account:
+                        <a href="{% url 'data_quality:login' %}">log in</a>, or
+                        <a href="{% url 'data_quality:signup' %}">create one</a> with nothing but a username.
+                    {% else %}
+                        The registry, contracts, quality history and reports need an account:
+                        <a href="{% url 'data_quality:login' %}">log in</a>. New registrations are paused for now.
+                    {% endif %}
                 </p>
             {% endif %}
         </div>
@@ -399,7 +404,7 @@ Styling: datapact.css, section 18 ("Landing page").
                         <tr><th scope="row">AI</th><td>Groq, with the sample allow-list</td><td>A hosted model, or switched off</td><td>An approved provider or a self-hosted model</td></tr>
                         <tr><th scope="row">Price</th><td>No charge</td><td>Agreed per pilot</td><td>Discussed per deployment</td></tr>
                         <tr class="packages__next"><th scope="row">Next step</th>
-                            <td>{% if user.is_authenticated %}<a href="{% url 'data_quality:dataset-list' %}">Open the registry</a>{% else %}<a class="btn btn--primary" href="{% url 'data_quality:signup' %}">Create a demo account</a>{% endif %}</td>
+                            <td>{% if user.is_authenticated %}<a href="{% url 'data_quality:dataset-list' %}">Open the registry</a>{% elif signup_open %}<a class="btn btn--primary" href="{% url 'data_quality:signup' %}">Create a demo account</a>{% else %}<a class="btn btn--primary" href="{% url 'data_quality:login' %}">Sign in to the demo</a>{% endif %}</td>
                             <td class="packages__tbd">Pilot contact channel to be announced</td>
                             <td class="packages__tbd">Contact channel to be announced</td>
                         </tr>
@@ -422,7 +427,7 @@ Styling: datapact.css, section 18 ("Landing page").
                     <a class="btn btn--primary btn--lg" href="{% url 'data_quality:dataset-list' %}">Open the dataset registry</a>
                 {% else %}
                     <a class="btn btn--primary btn--lg" href="{% url 'data_quality:login' %}">Sign in to the demo workspace</a>
-                    <a class="btn btn--lg btn--onink" href="{% url 'data_quality:signup' %}">Create an account</a>
+                    {% if signup_open %}<a class="btn btn--lg btn--onink" href="{% url 'data_quality:signup' %}">Create an account</a>{% endif %}
                 {% endif %}
             </div>
         </div>

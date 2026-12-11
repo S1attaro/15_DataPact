@@ -1,9 +1,9 @@
 """
 Upload a file, and edit a contract's rules - Hriday Agarwal.
 
-Any signed-in user may do both, as with the rest of DataPact (there are no
-permission tiers). can_upload() and can_edit_rules() are the one place each
-decision is made, so a stricter rule changes one line.
+Both write to the shared workspace, so both are staff-only, like registering a
+dataset. can_upload() and can_edit_rules() are the one place each decision is
+made on the request itself; the pages also hide what an account cannot do.
 """
 
 import hashlib
@@ -27,12 +27,12 @@ from .validation import check_file
 Status = Contract.Status
 
 
-def can_upload(user, dataset):
-    return user.is_authenticated
+def can_upload(user):
+    return user.is_active and user.is_staff
 
 
-def can_edit_rules(user, dataset):
-    return user.is_authenticated
+def can_edit_rules(user):
+    return user.is_active and user.is_staff
 
 
 def active_contract(dataset):
@@ -54,7 +54,10 @@ def safe_file_name(name):
 def upload(request):
     """Check one CSV file against a dataset's contract in force, and record the
     run. The file is read in memory and never stored."""
+    allowed = can_upload(request.user)
     if request.method == "POST":
+        if not allowed:
+            raise PermissionDenied("Only staff can upload files.")
         form = UploadForm(request.POST, request.FILES)
         if form.is_valid():
             return _check_upload(request, form.cleaned_data["dataset"], form.cleaned_data["file"])
@@ -67,6 +70,7 @@ def upload(request):
     contract = active_contract(chosen) if chosen else None
     return render(request, "data_quality/upload.html", {
         "form": form,
+        "can_upload": allowed,
         "chosen": chosen,
         "contract": contract,
         "columns": sorted(set(contract.rules.values_list("column_name", flat=True))) if contract else [],
@@ -74,8 +78,6 @@ def upload(request):
 
 
 def _check_upload(request, dataset, file):
-    if not can_upload(request.user, dataset):
-        raise PermissionDenied
     contract = active_contract(dataset)
     if contract is None:
         messages.error(request, "This dataset has no contract in force, so the file was not checked.")
@@ -145,8 +147,8 @@ def form_rows(formset):
 @require_http_methods(["GET", "POST"])
 def rules_edit(request, pk):
     dataset = get_object_or_404(Dataset, pk=pk)
-    if not can_edit_rules(request.user, dataset):
-        raise PermissionDenied
+    if not can_edit_rules(request.user):
+        raise PermissionDenied("Only staff can edit contract rules.")
     source, is_draft = editing_source(dataset)
     initial = [rule_initial(rule) for rule in source.rules.all()] if source else []
     token = fingerprint(dataset, source)

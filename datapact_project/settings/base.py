@@ -112,6 +112,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'data_quality.context_processors.registration',
             ],
         },
     },
@@ -244,6 +245,18 @@ ACCOUNT_EMAIL_VERIFICATION = 'none'
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = False
 SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = False
 
+# Public registration (closed for the December 2026 presentation).
+#
+# Off unless the environment sets DATAPACT_SIGNUP_OPEN=true. While it is off:
+# our own /accounts/signup/ shows a "registration is closed" page and refuses
+# POSTs with 403, and allauth's adapter reports signup as closed, which is the
+# check allauth's social flow makes before it would create an account for a
+# first-time Google user. Existing password accounts and Google accounts that
+# are already linked still sign in. Nothing about the Google OAuth client
+# itself (credentials, callback URL, scopes) changes.
+DATAPACT_SIGNUP_OPEN = os.getenv('DATAPACT_SIGNUP_OPEN', 'false').strip().lower() in ('1', 'true', 'yes')
+ACCOUNT_ADAPTER = 'data_quality.adapters.DataPactAccountAdapter'
+
 # A6: local text-intelligence model (data_quality/ai/). No secrets here: the
 # model is public and downloads by name. The model and the few-shot prompt come
 # from the benchmark notebook, llm-test/ai_prototype.ipynb. AI_LOCAL_DEVICE is "auto" (GPU if
@@ -284,6 +297,21 @@ RAG_MIN_SCORE = float(os.getenv('RAG_MIN_SCORE', '').strip() or 0.3)
 GROQ_API_KEY = os.getenv('GROQ_API_KEY', '').strip()
 GROQ_MODEL = os.getenv('GROQ_MODEL', '').strip() or 'openai/gpt-oss-20b'
 GROQ_TIMEOUT_SECONDS = 20
+
+# Explain requests per signed-in user per rolling hour (both engines). Counted
+# from the live AIRequestLog rows each request writes, so every web worker
+# sees the same count. Generous on purpose: a booth shares one demo account.
+def env_int(name, default):
+    """A whole number >= 0 from the environment; the default when unset or not a number,
+    so a typo in .env cannot stop the site from starting."""
+    try:
+        return max(0, int(os.getenv(name, '').strip()))
+    except ValueError:
+        return default
+
+
+# 0 switches explanations off (every request gets the limit page).
+AI_EXPLAIN_LIMIT_PER_HOUR = env_int('AI_EXPLAIN_LIMIT_PER_HOUR', 40)
 
 # A10: analytics dashboard (data_quality/analytics/). Prices used to work out
 # cost_usd when a request is logged. Groq's published price for gpt-oss-20b is

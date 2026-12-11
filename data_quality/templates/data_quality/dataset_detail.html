@@ -49,7 +49,11 @@ contract editor, wireframe screen 3); see upload_views.py.
 {% endblock %}
 
 {% block page_actions %}
-    <a class="btn btn--primary" href="{% url 'data_quality:upload' %}?dataset={{ dataset.pk }}">Upload new file</a>
+    {% if user.is_staff %}
+        <a class="btn btn--primary" href="{% url 'data_quality:upload' %}?dataset={{ dataset.pk }}">Upload new file</a>
+    {% else %}
+        {% include "data_quality/includes/_unavailable_action.html" with label="Upload new file" reason="Only staff can upload files." only %}
+    {% endif %}
 {% endblock %}
 
 {% block content %}
@@ -130,7 +134,6 @@ contract editor, wireframe screen 3); see upload_views.py.
                 {% if contracts %}
                     <p class="versions-link"><a href="{% url 'data_quality:contract-search' %}?q={{ dataset.name|urlencode }}">Open in Contracts</a><span class="versions-link__note">Searches dataset names containing &ldquo;{{ dataset.name }}&rdquo;, so similar names can appear too.</span></p>
                 {% endif %}
-                <a class="btn" href="{% url 'data_quality:rules-edit' dataset.pk %}">View / edit rules</a>
             </div>
         </div>
         <table class="datatable dtable dtable--versions"{% if contracts %} role="table"{% endif %}>
@@ -159,12 +162,59 @@ contract editor, wireframe screen 3); see upload_views.py.
                     <tr class="is-emptyrow">
                         <td colspan="4">
                             {% url 'data_quality:rules-edit' dataset.pk as rules_url %}
-                            {% include "data_quality/includes/_empty_state.html" with headline="No contract versions yet for this dataset." message="Write a contract to record what every incoming file is expected to contain." action_label="+ New contract version" action_url=rules_url only %}
+                            {% if not user.is_staff %}
+                                {% include "data_quality/includes/_empty_state.html" with headline="No contract versions yet for this dataset." message="Write a contract to record what every incoming file is expected to contain." action_label="+ New contract version" action_reason="Only staff can create contract versions." only %}
+                            {% else %}{% include "data_quality/includes/_empty_state.html" with headline="No contract versions yet for this dataset." message="Write a contract to record what every incoming file is expected to contain." action_label="+ New contract version" action_url=rules_url only %}{% endif %}
                         </td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
+    </section>
+
+    {% comment %}
+        December 2026: the rules of the version in force, read-only, straight
+        from ValidationRule (views.DatasetDetailView, rules_display.py). Only
+        the active version's rules; with no version in force nothing is listed
+        and the page says so. Editing is upload_views.rules_edit, for staff.
+    {% endcomment %}
+    <section class="panel" id="rules" aria-labelledby="rules-title">
+        <div class="panel__head">
+            <h2 class="panel__title" id="rules-title">Rules in force{% if standing.active %} <span class="muted">(contract v{{ standing.active.version_number }})</span>{% endif %}</h2>
+            <div class="panel__tools">
+                {% if user.is_staff %}
+                    <a class="btn" href="{% url 'data_quality:rules-edit' dataset.pk %}">Edit rules</a>
+                {% else %}
+                    {% include "data_quality/includes/_unavailable_action.html" with label="Edit rules" reason="Only staff can edit contract rules." only %}
+                {% endif %}
+            </div>
+        </div>
+        {% if not standing.active %}
+            <div class="panel__body"><p class="muted">No contract version is in force, so no rules are listed.</p></div>
+        {% elif not active_rules %}
+            <div class="panel__body"><p class="muted">This version has no rules yet.</p></div>
+        {% else %}
+            <p class="results__summary">{{ active_rules|length }} rule{{ active_rules|length|pluralize }} stored in contract v{{ standing.active.version_number }}, as written in the contract.</p>
+            <table class="datatable dtable dtable--rules" role="table">
+                <caption class="visually-hidden">Rules of contract v{{ standing.active.version_number }} for {{ dataset.name }}</caption>
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">Column</th>
+                        <th scope="col" role="columnheader">Rule</th>
+                        <th scope="col" role="columnheader">Requirement</th>
+                    </tr>
+                </thead>
+                <tbody role="rowgroup">
+                    {% for rule in active_rules %}
+                        <tr role="row">
+                            <th scope="row" role="rowheader" data-label="Column"><code>{{ rule.column }}</code></th>
+                            <td role="cell" data-label="Rule">{{ rule.type_label }}</td>
+                            <td role="cell" data-label="Requirement">{{ rule.summary }}{% if rule.pattern %} <code class="rule-pattern">{{ rule.pattern }}</code>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
     </section>
 
     {% comment %}
