@@ -2564,3 +2564,31 @@ form[data-rules-editor] .rule-row input[type="checkbox"] { width: auto; }
 .typed__title { margin: 0; font-weight: 600; }
 .typed__title--missed { color: var(--fail-ink); }
 .typed ul, #typed-help ul { margin: 0.35rem 0 0.5rem; padding-left: 1.1rem; }
+
+/* Rule editor layout (December 2026): the editor takes the wide page like the
+   other work pages; each rule is a numbered card (a CSS counter, so rows added
+   by rules_editor.js are numbered too) with its fields side by side; the typed
+   box sits beside its examples and the change note beside the save buttons. */
+.page[data-surface="rules"] { max-width: 1200px; }
+form[data-rules-editor] :is(.rule-row, .typed-grid, .save-row) :is(input[type="text"], input[type="number"], select, textarea) { max-width: none; }
+form[data-rules-editor] .rule-row :is(input[type="text"], input[type="number"], select) { min-height: 2.5rem; }
+.typed-grid { display: grid; gap: 0.5rem 2.5rem; }
+.typed-grid__examples { margin: 0; padding: 0.85rem 1rem; font-size: 0.85rem; line-height: 1.5; color: var(--ink-soft); background: var(--key-wash); border-radius: var(--radius); }
+.typed-grid__examples ul { margin-bottom: 0; }
+[data-rules] { counter-reset: rule; }
+.rule-row { counter-increment: rule; padding: 0.6rem 1.25rem 1.1rem; }
+.rule-row legend { color: var(--ink); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; }
+.rule-row legend::after { content: " " counter(rule); }
+.rule-row__remove { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.75rem; }
+.save-row__note label { margin-top: 0; }
+@media (min-width: 64em) {
+    .typed-grid { grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr); align-items: start; }
+    .typed-grid__examples { margin-top: 1.6rem; }
+    .rule-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 2rem; align-items: end; }
+    .rule-row__fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 1.25rem; }
+    .rule-row__field[data-for="ALLOWED_VALUES"],
+    .rule-row__field[data-for="REGEX"] { grid-column: span 2; }
+    .rule-row__remove { margin: 0; padding-bottom: 0.65rem; white-space: nowrap; }
+    .save-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 2rem; align-items: end; }
+    .save-row .rule-actions .btn { margin-top: 0; }
+}
